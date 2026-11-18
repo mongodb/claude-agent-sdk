@@ -3,11 +3,24 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "README.md"
+  ],
   "scripts": {
     "chat": "tsx src/chat.ts",
     "db:check": "node --env-file-if-exists=.env --import tsx src/check-mongodb.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:live": "node --import tsx tests/helpers/require-live.ts && vitest run tests/session-store.live.test.ts",
+    "build": "tsc -p tsconfig.build.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run format:check && npm test"
