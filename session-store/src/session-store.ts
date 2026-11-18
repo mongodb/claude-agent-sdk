@@ -379,6 +379,7 @@ export class MongoDBSessionStore implements SessionStore {
           if (!(error instanceof MongoServerError) || error.code !== 11000) {
             throw error;
           }
+          await contentionBackoff(attempt);
           continue;
         }
       }
@@ -387,6 +388,7 @@ export class MongoDBSessionStore implements SessionStore {
         doc,
       );
       if (result.matchedCount) return;
+      await contentionBackoff(attempt);
     }
     throw new Error(
       `Summary compare-and-swap exhausted ${SUMMARY_WRITE_ATTEMPTS} attempts`,
@@ -439,6 +441,17 @@ export class MongoDBSessionStore implements SessionStore {
       ),
     };
   }
+}
+
+/**
+ * Waits a random 0 to min(2^attempt, 64) ms after losing a summary race, so
+ * writers contending for one session stop retrying in lockstep. Only retry
+ * timing differs from the Python adapter, which retries immediately; what is
+ * stored is the same.
+ */
+function contentionBackoff(attempt: number): Promise<void> {
+  const ms = Math.random() * Math.min(2 ** attempt, 64);
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /** Writes created_at as int64, as Python does; a JS number would be a BSON double. */
