@@ -6,8 +6,7 @@ MongoDB integration development for the Claude Agent SDK.
 
 The [`session-store/`](session-store/) directory contains the TypeScript
 package: a MongoDB SessionStore and an SDK conversation CLI with local/MongoDB
-modes. Optional Python interoperability checks live in
-[`session-store/interop/`](session-store/interop/).
+modes.
 
 ```sh
 cd session-store
@@ -23,9 +22,6 @@ To test everything locally (Node.js and MongoDB only):
 npm run setup:local
 npm run test:all
 ```
-
-See `session-store/interop/README.md` to also test against the released
-Python adapter.
 
 Use `npm run chat -- --storage mongodb` to mirror conversations to MongoDB,
 and `--resume SESSION_ID` from the same project directory to resume.

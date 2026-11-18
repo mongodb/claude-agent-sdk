@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Runs the TypeScript package's test matrix using the settings from
 # setup-local.sh. The paid smoke runs only with RUN_CLAUDE_SMOKE=1 and an
-# approved ANTHROPIC_API_KEY already in the environment. The optional Python
-# interoperability suites are not part of this run; see interop/README.md.
+# approved ANTHROPIC_API_KEY already in the environment.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f tmp/test.env ] || { echo "Run npm run setup:local first" >&2; exit 1; }

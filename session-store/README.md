@@ -91,8 +91,7 @@ One persisted representation is used by both languages:
 - Summary data at rest is exactly the Python SDK fold's output. The adapter
   folds with a direct port of it and renames fields to camelCase only for
   the TypeScript SDK. This intentionally interprets SDK-owned summary data
-  rather than following the SDK's opaque-data recommendation; a generated
-  corpus checks the port against the Python SDK.
+  rather than following the SDK's opaque-data recommendation.
 
 Both SDKs scope a session ID by a directory-derived project key. The same ID
 under a different project key is a different lookup. For SDK-driven cross-language
@@ -101,11 +100,8 @@ use the TypeScript-only project-name override; non-BMP Unicode paths and
 cross-platform normalization can produce different SDK keys. Explicit IDs do
 not remove this project-identity requirement.
 
-The optional, separately run [interoperability suites](interop/README.md)
-exercise both actual SDKs and the unchanged Python adapter: alternating and
-concurrent writes, SDK cache reads, deletes, retention and resume-file
-reconstruction in both directions. The model-free suite is not a claim that a
-real model has completed a cross-language resumed turn.
+Cross-language behaviour against the released Python adapter is tested
+separately and those suites are not part of this repository yet.
 
 ## Validation
 
@@ -122,6 +118,11 @@ npm run build
 
 SESSION_STORE_MONGODB_URL=mongodb://127.0.0.1:27017 npm run test:live
 ```
+
+`test:live` includes the parallel-session suite: three separate Node
+processes appending to one session at once keep unique, contiguous positions,
+each writer's order and a correct summary; twenty sessions with subagents
+written in parallel through two clients stay isolated.
 
 Tests create uniquely named databases and remove only those databases.
 Ordinary `npm test` skips live suites unless their environment prerequisites
@@ -144,8 +145,6 @@ SESSION_STORE_MONGODB_URL=mongodb://127.0.0.1:27017 \
 npm run smoke:mongodb
 ```
 
-The cross-language smoke (Python -> TypeScript -> Python) is part of the
-optional [interoperability suites](interop/README.md).
 The smoke uses separate processes, a shared test-owned cwd and fresh config
 directories. It verifies the final assistant UUID is stored, records the
 MongoDB load on resume, and checks that missing store history cannot recover
@@ -163,7 +162,9 @@ Without the explicit flag and credential, no paid smoke is started.
 - UUID-bearing entries are deduplicated; UUID-less titles/tags/metadata are
   appended again on replay. A duplicate UUID does not overwrite its payload.
 - Summaries fold contiguous new batches; gaps/replays/contention rebuild from
-  stored entries. Revision CAS is bounded at 16 attempts and failures propagate.
+  stored entries. Revision CAS is bounded at 16 attempts with a short random
+  backoff between them (Python retries immediately; stored data is the same),
+  and failures propagate.
 - There are no transactions or global session locks. Concurrent append/delete
   can leave late entries or an orphan cache, as in the Python design. The SDK
   history listing filters summaries for sessions absent from entry listings.

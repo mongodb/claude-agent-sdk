@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Prepares the TypeScript package's live and smoke suites on this machine and
 # writes their settings to tmp/test.env (no secrets). Needs only Node.js and
-# MongoDB; the optional Python interoperability suites set up separately with
-# bash interop/setup.sh.
+# MongoDB.
 #
 #   MongoDB   SESSION_STORE_MONGODB_URL if set; else a server already on
 #             127.0.0.1:27017; else a disposable mongod on 127.0.0.1:27018

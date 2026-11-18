@@ -1,7 +1,10 @@
 import { defineConfig } from "vitest/config";
 
-// The TypeScript package's own suites. The optional Python interoperability
-// suites in interop/ have their own config and are never collected here.
+// tests/interop/ is reserved for local, uncommitted cross-language suites
+// with their own config; they are never collected here.
 export default defineConfig({
-  test: { include: ["tests/**/*.test.ts"] },
+  test: {
+    include: ["tests/**/*.test.ts"],
+    exclude: ["tests/interop/**", "**/node_modules/**"],
+  },
 });
