@@ -20,7 +20,7 @@
     "db:stop-local": "bash scripts/stop-local.sh",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:live": "node --import tsx tests/helpers/require-live.ts && vitest run tests/session-store.live.test.ts",
+    "test:live": "node --import tsx tests/helpers/require-live.ts && vitest run tests/session-store.live.test.ts tests/concurrency.live.test.ts",
     "smoke:mongodb": "node --import tsx tests/helpers/require-live.ts smoke && vitest run tests/smoke.mongodb.test.ts",
     "test:all": "bash scripts/test-all.sh",
     "build": "tsc -p tsconfig.build.json",
