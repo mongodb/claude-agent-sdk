@@ -71,4 +71,25 @@ describe("local SDK conversation", () => {
     messages();
     await expect(runTurn("Hello")).rejects.toThrow("without a result");
   });
+
+  it("passes the store on every turn and drains late mirror failures", async () => {
+    const store = { append: vi.fn(), load: vi.fn() };
+    messages(
+      {
+        type: "result",
+        subtype: "success",
+        is_error: false,
+        result: "Model succeeded",
+        session_id: "session-one",
+      },
+      { type: "system", subtype: "mirror_error", error: "Write failed" },
+    );
+    await expect(runTurn("Hello", "session-one", store)).rejects.toThrow(
+      "MongoDB mirror failed: Write failed",
+    );
+    expect(vi.mocked(query).mock.calls[0][0].options).toMatchObject({
+      resume: "session-one",
+      sessionStore: store,
+    });
+  });
 });

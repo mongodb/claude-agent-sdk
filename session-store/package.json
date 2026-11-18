@@ -15,7 +15,7 @@
     "README.md"
   ],
   "scripts": {
-    "chat": "tsx src/chat.ts",
+    "chat": "node --env-file-if-exists=.env --import tsx src/chat.ts",
     "db:check": "node --env-file-if-exists=.env --import tsx src/check-mongodb.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
