@@ -17,10 +17,13 @@
   "scripts": {
     "chat": "node --env-file-if-exists=.env --import tsx src/chat.ts",
     "db:check": "node --env-file-if-exists=.env --import tsx src/check-mongodb.ts",
+    "setup:local": "bash scripts/setup-local.sh",
+    "db:stop-local": "bash scripts/stop-local.sh",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:live": "node --import tsx tests/helpers/require-live.ts && vitest run tests/session-store.live.test.ts",
     "smoke:mongodb": "node --import tsx tests/helpers/require-live.ts smoke && vitest run tests/smoke.mongodb.test.ts",
+    "test:all": "bash scripts/test-all.sh",
     "build": "tsc -p tsconfig.build.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
