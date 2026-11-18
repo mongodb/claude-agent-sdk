@@ -24,9 +24,8 @@ npm run setup:local
 npm run test:all
 ```
 
-See `session-store/docs/testing.md` for the test matrix, and
-`session-store/interop/README.md` to also test against the released Python
-adapter.
+See `session-store/interop/README.md` to also test against the released
+Python adapter.
 
 Use `npm run chat -- --storage mongodb` to mirror conversations to MongoDB,
 and `--resume SESSION_ID` from the same project directory to resume.

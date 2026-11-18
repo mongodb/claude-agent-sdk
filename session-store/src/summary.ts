@@ -6,8 +6,7 @@ import { safeInteger, type Integer } from "./numbers.js";
  * the output of Python SDK 0.2.161 `fold_session_summary`. This module is a
  * direct port of that fold, so both languages maintain one shared cache.
  * The TypeScript SDK reads camelCase names, so `toSdkSummary` renames the
- * known fields on the way out. This interprets SDK-owned data on purpose;
- * see docs/storage-layout.md.
+ * known fields on the way out. This interprets SDK-owned data on purpose.
  */
 type Data = Record<string, unknown>;
 

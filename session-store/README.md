@@ -94,7 +94,6 @@ One persisted representation is used by both languages:
   rather than following the SDK's opaque-data recommendation; a generated
   corpus checks the port against the Python SDK.
 
-See [storage layout](docs/storage-layout.md) for the exact mappings and limits.
 Both SDKs scope a session ID by a directory-derived project key. The same ID
 under a different project key is a different lookup. For SDK-driven cross-language
 use, supply the same canonical project directory in both applications. Do not
@@ -115,8 +114,7 @@ npm run setup:local   # Node dependencies and MongoDB, written to tmp/test.env
 npm run test:all      # check, build, live
 ```
 
-None of this needs Python. See [testing](docs/testing.md) for what each suite
-covers. Individual suites:
+None of this needs Python. Individual suites:
 
 ```sh
 npm run check

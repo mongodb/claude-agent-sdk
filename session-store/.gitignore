@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 tmp/
+docs/
 interop/.local/
 __pycache__/
 .env
