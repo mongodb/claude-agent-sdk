@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:live": "node --import tsx tests/helpers/require-live.ts && vitest run tests/session-store.live.test.ts",
+    "smoke:mongodb": "node --import tsx tests/helpers/require-live.ts smoke && vitest run tests/smoke.mongodb.test.ts",
     "build": "tsc -p tsconfig.build.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
