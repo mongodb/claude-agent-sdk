@@ -6,7 +6,7 @@ import {
   type SessionKey,
   type SessionStore,
 } from "@anthropic-ai/claude-agent-sdk";
-import { MongoDBSessionStore } from "../../src/index.js";
+import { MongoDBSessionStore } from "../../src/session-store/index.js";
 
 type Request = {
   dbName: string;

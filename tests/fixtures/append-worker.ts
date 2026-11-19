@@ -7,7 +7,7 @@
 import { randomUUID } from "node:crypto";
 import { text } from "node:stream/consumers";
 import { MongoClient } from "mongodb";
-import { MongoDBSessionStore } from "../../src/index.js";
+import { MongoDBSessionStore } from "../../src/session-store/index.js";
 
 const request = JSON.parse(await text(process.stdin)) as {
   dbName: string;
