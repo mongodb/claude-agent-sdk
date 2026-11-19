@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true
+  },
+  "include": [
+    "src/index.ts",
+    "src/session-store.ts",
+    "src/summary.ts",
+    "src/numbers.ts",
+    "src/version.ts"
+  ],
+  "exclude": ["tests"]
+}
