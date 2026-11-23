@@ -8,6 +8,12 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts"],
-  "exclude": ["tests/interop"]
+  "include": [
+    "*/src/**/*.ts",
+    "*/examples/**/*.ts",
+    "*/tests/**/*.ts",
+    "tests/**/*.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["*/interop", "tests/fixtures/consumer.ts"]
 }

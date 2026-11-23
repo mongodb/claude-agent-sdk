@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDevelopmentMongoClient } from "../src/mongodb-client.js";
+import { createDevelopmentMongoClient } from "../examples/mongodb-client.js";
 
 describe("application-owned MongoDB client", () => {
   it("defaults to local development with the reference client settings", async () => {

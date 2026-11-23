@@ -1,4 +1,4 @@
 export {
   MongoDBSessionStore,
   type MongoDBSessionStoreOptions,
-} from "./session-store.js";
+} from "./store.js";

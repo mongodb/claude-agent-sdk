@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { query, type SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import { runTurn } from "../src/conversation.js";
+import { runTurn } from "../examples/conversation.js";
 
 vi.mock("@anthropic-ai/claude-agent-sdk", () => ({ query: vi.fn() }));
 

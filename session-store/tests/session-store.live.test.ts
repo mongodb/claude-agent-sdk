@@ -41,7 +41,7 @@ describe.skipIf(!liveUri)("live MongoDB adapter", () => {
           [
             "--import",
             "tsx",
-            fileURLToPath(new URL("../src/chat.ts", import.meta.url)),
+            fileURLToPath(new URL("../examples/chat.ts", import.meta.url)),
             "--storage",
             storage,
           ],

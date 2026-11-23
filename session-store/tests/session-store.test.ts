@@ -45,7 +45,7 @@ describe("store boundary validation", () => {
 
   it("reports the package version in the handshake", () => {
     const pkg = JSON.parse(
-      readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+      readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
     ) as { version: string };
     expect(VERSION).toBe(pkg.version);
   });
