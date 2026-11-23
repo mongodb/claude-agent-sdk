@@ -3,7 +3,7 @@ import {
   foldSummary,
   isoToEpochMs,
   toSdkSummary,
-} from "../src/session-store/summary.js";
+} from "../../src/session-store/summary.js";
 
 describe("Python-compatible summary fold", () => {
   it("renames every stored field for the SDK without touching unknown or nested data", () => {

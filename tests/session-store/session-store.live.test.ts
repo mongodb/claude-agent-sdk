@@ -18,8 +18,8 @@ import {
   query,
   type SessionStoreEntry,
 } from "@anthropic-ai/claude-agent-sdk";
-import { MongoDBSessionStore } from "../src/session-store/index.js";
-import { foldSummary } from "../src/session-store/summary.js";
+import { MongoDBSessionStore } from "../../src/session-store/index.js";
+import { foldSummary } from "../../src/session-store/summary.js";
 import { liveContext, liveUri } from "./helpers/mongodb.js";
 
 describe.skipIf(!liveUri)("live MongoDB adapter", () => {
@@ -41,7 +41,9 @@ describe.skipIf(!liveUri)("live MongoDB adapter", () => {
           [
             "--import",
             "tsx",
-            fileURLToPath(new URL("../src/chat.ts", import.meta.url)),
+            fileURLToPath(
+              new URL("../../examples/session-store/chat.ts", import.meta.url),
+            ),
             "--storage",
             storage,
           ],

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
 import { MongoClient } from "mongodb";
-import { MongoDBSessionStore } from "../../src/session-store/index.js";
+import { MongoDBSessionStore } from "../../../src/session-store/index.js";
 
 export const liveUri = process.env.SESSION_STORE_MONGODB_URL;
 

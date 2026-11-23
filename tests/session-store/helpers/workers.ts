@@ -52,7 +52,7 @@ export function runWorker(
   });
 }
 
-/** One turn through the TypeScript adapter (tests/fixtures/session-worker.ts). */
+/** One turn through the TypeScript adapter (tests/session-store/fixtures/session-worker.ts). */
 export function typescriptWorker(
   config: string,
   request: Record<string, unknown>,

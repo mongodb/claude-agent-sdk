@@ -15,14 +15,14 @@
     "README.md"
   ],
   "scripts": {
-    "chat": "node --env-file-if-exists=.env --import tsx src/chat.ts",
-    "db:check": "node --env-file-if-exists=.env --import tsx src/check-mongodb.ts",
+    "chat": "node --env-file-if-exists=.env --import tsx examples/session-store/chat.ts",
+    "db:check": "node --env-file-if-exists=.env --import tsx examples/session-store/check-mongodb.ts",
     "setup:local": "bash scripts/setup-local.sh",
     "db:stop-local": "bash scripts/stop-local.sh",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:live": "node --import tsx tests/helpers/require-live.ts && vitest run tests/session-store.live.test.ts tests/concurrency.live.test.ts",
-    "smoke:mongodb": "node --import tsx tests/helpers/require-live.ts smoke && vitest run tests/smoke.mongodb.test.ts",
+    "test:live": "node --import tsx tests/helpers/require-live.ts && vitest run .live.test.ts",
+    "smoke:mongodb": "node --import tsx tests/helpers/require-live.ts smoke && vitest run .smoke.test.ts",
     "test:all": "bash scripts/test-all.sh",
     "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "format": "prettier --write .",

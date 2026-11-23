@@ -2,7 +2,7 @@ import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import { runTurn } from "./conversation.js";
 import { createDevelopmentMongoClient } from "./mongodb-client.js";
-import { MongoDBSessionStore } from "./session-store/index.js";
+import { MongoDBSessionStore } from "../../src/session-store/index.js";
 
 async function main(): Promise<void> {
   const { values } = parseArgs({

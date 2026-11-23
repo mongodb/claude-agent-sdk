@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MongoClient } from "mongodb";
 import { readFileSync } from "node:fs";
-import { MongoDBSessionStore } from "../src/session-store/index.js";
-import { VERSION } from "../src/session-store/version.js";
+import { MongoDBSessionStore } from "../../src/session-store/index.js";
+import { VERSION } from "../../src/session-store/version.js";
 import type { SessionKey } from "@anthropic-ai/claude-agent-sdk";
 
 const clients: MongoClient[] = [];
@@ -45,7 +45,7 @@ describe("store boundary validation", () => {
 
   it("reports the package version in the handshake", () => {
     const pkg = JSON.parse(
-      readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+      readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
     ) as { version: string };
     expect(VERSION).toBe(pkg.version);
   });

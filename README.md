@@ -12,6 +12,24 @@ subagent history using the released MongoDB Python adapter's collection
 layout. The package is not published yet; release configuration is not
 decided. No upstream Anthropic conformance tests have been copied.
 
+## Repository layout
+
+One package, `@mongodb/claude-agent-sdk`; each integration is a subpath
+export and keeps its code, tests and example together:
+
+| Path                         | Contents                                                        |
+| ---------------------------- | --------------------------------------------------------------- |
+| `src/<integration>/`         | the published library code for that subpath                     |
+| `tests/<integration>/`       | its unit, live and smoke tests, with their fixtures and helpers |
+| `examples/<integration>/`    | runnable examples, not published                                |
+| `tests/package.test.ts`      | package-wide checks: import paths, types, published files       |
+| `tests/helpers/`, `scripts/` | shared test gates and local MongoDB setup                       |
+
+Today the only integration is `session-store`. Test files are picked up by
+name: `*.live.test.ts` run in `npm run test:live` and `*.smoke.test.ts` in
+`npm run smoke:mongodb`, so a new integration's suites join without script
+changes.
+
 ## Local setup and conversation
 
 Use Node.js 22+ and a running MongoDB server. Docker is not required.
