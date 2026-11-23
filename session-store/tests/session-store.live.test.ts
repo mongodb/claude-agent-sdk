@@ -184,6 +184,50 @@ describe.skipIf(!liveUri)("live MongoDB adapter", () => {
     },
   );
 
+  it.each([
+    { promoteValues: false },
+    { promoteLongs: false },
+    { useBigInt64: true },
+    { bsonRegExp: true },
+    { raw: true },
+  ])(
+    "returns entries and summaries as plain values to the SDK: %j",
+    async (options) => {
+      const first = { ...user("First"), n: 1, ratio: 1.5 };
+      await context.store.append(key, [first]);
+      // Python writes integers above 2^31 as int64 (BSON Long).
+      await context.client
+        .db(context.dbName)
+        .collection("claude_session_entries")
+        .updateOne({ uuid: first.uuid }, [
+          { $set: { "entry.big": { $toLong: 2 ** 40 } } },
+        ]);
+      const expected = [{ ...first, big: 2 ** 40 }];
+      const client = new MongoClient(liveUri!, options);
+      try {
+        const store = new MongoDBSessionStore({
+          client,
+          dbName: context.dbName,
+        });
+        await client.connect();
+        const loaded = await store.load(key);
+        expect(loaded).toStrictEqual(expected);
+        expect(JSON.parse(JSON.stringify(loaded))).toStrictEqual(expected);
+        // A resent entry forces the summary rebuild, which reads the entries.
+        await store.append(key, [first, user("Next")]);
+        const [summary] = await store.listSessionSummaries(key.projectKey);
+        expect(summary.data).toMatchObject({
+          createdAt: Date.parse("2026-01-01T00:00:00Z"),
+          firstPrompt: "First",
+        });
+        expect(typeof summary.mtime).toBe("number");
+        expect(() => JSON.stringify(summary)).not.toThrow();
+      } finally {
+        await client.close();
+      }
+    },
+  );
+
   it("rejects unsafe counter values rather than rounding positions", async () => {
     await context.client
       .db(context.dbName)
@@ -305,7 +349,10 @@ describe.skipIf(!liveUri)("live MongoDB adapter", () => {
     try {
       await expect(
         context.store.append(key, [user("Still stored")]),
-      ).rejects.toThrow("exhausted 16 attempts");
+      ).rejects.toThrow(
+        'Summary for project_key "project", session_id "session" kept changing; ' +
+          "compare-and-swap exhausted 16 attempts",
+      );
       expect(replace).toHaveBeenCalledTimes(16);
       expect(await context.store.load(key)).toHaveLength(2);
     } finally {

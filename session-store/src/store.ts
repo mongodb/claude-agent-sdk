@@ -11,6 +11,7 @@ import {
   MongoServerError,
   ObjectId,
   type Collection,
+  type CollectionOptions,
 } from "mongodb";
 import { foldSummary, toSdkSummary } from "./summary.js";
 import { safeInteger as integer, type Integer } from "./numbers.js";
@@ -46,6 +47,25 @@ const MAIN = "";
 const DRIVER_NAME = "claude-sdk-sessionstore";
 const SUMMARY_WRITE_ATTEMPTS = 16;
 const UUID_DUPLICATE = /\bindex: key_uuid_idx dup key:/;
+
+/**
+ * How the store reads, whatever the caller's client is configured with.
+ * Entries are handed to the SDK as plain JSON-compatible values, so numbers
+ * must be numbers (not Int32/Double/Long objects or bigint, which
+ * JSON.stringify rejects) and patterns plain strings. Python writes integers
+ * above 2^31 as int64, so this matters for Python-written sessions. The
+ * summary compare-and-swap and resume must see the latest writes, so reads
+ * go to the primary; unlike Python, which inherits the client's setting.
+ * Stored data is unchanged either way.
+ */
+const COLLECTION_OPTIONS: CollectionOptions = {
+  readPreference: "primary",
+  promoteValues: true,
+  promoteLongs: true,
+  useBigInt64: false,
+  bsonRegExp: false,
+  raw: false,
+};
 
 function requireString(label: string, value: unknown): asserts value is string {
   if (typeof value !== "string")
@@ -130,9 +150,9 @@ export class MongoDBSessionStore implements SessionStore {
       throw new RangeError("Store collections must have distinct names");
     }
     const db = options.client.db(options.dbName);
-    this.entries = db.collection<Entry>(names[0]);
-    this.summaries = db.collection<Summary>(names[1]);
-    this.counters = db.collection<Counter>(names[2]);
+    this.entries = db.collection<Entry>(names[0], COLLECTION_OPTIONS);
+    this.summaries = db.collection<Summary>(names[1], COLLECTION_OPTIONS);
+    this.counters = db.collection<Counter>(names[2], COLLECTION_OPTIONS);
     attributeClient(options.client);
   }
 
@@ -391,7 +411,9 @@ export class MongoDBSessionStore implements SessionStore {
       await contentionBackoff(attempt);
     }
     throw new Error(
-      `Summary compare-and-swap exhausted ${SUMMARY_WRITE_ATTEMPTS} attempts`,
+      `Summary for project_key ${JSON.stringify(id.project_key)}, ` +
+        `session_id ${JSON.stringify(id.session_id)} kept changing; ` +
+        `compare-and-swap exhausted ${SUMMARY_WRITE_ATTEMPTS} attempts`,
     );
   }
 

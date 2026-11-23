@@ -112,7 +112,13 @@ the demo because its selection behavior differs between SDK versions.
 
 The application owns the client, authentication, TLS, pooling, timeouts,
 connection and shutdown. Construct the store before connecting to include its
-handshake attribution. Collection options are `entriesCollection`,
+handshake attribution. Two client settings are overridden for the store's own
+collections only: reads always go to the primary, so resume and the summary
+compare-and-swap see the latest writes, and documents are always decoded as
+plain JavaScript values (numbers, not `Int32`/`Long` objects or `bigint`), so
+entries passed to the SDK stay JSON-compatible whatever `promoteValues`,
+`promoteLongs`, `useBigInt64`, `bsonRegExp` or `raw` the client uses. The
+Python adapter inherits the client's read preference; stored data is the same. Collection options are `entriesCollection`,
 `summariesCollection` and `countersCollection`; defaults match Python.
 An omitted `dbName` uses the Node driver's URI database or `test`; use an
 explicit name for interoperability.

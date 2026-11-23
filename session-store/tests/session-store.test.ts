@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MongoClient } from "mongodb";
+import { MongoClient, type Collection } from "mongodb";
 import { readFileSync } from "node:fs";
 import { MongoDBSessionStore } from "../src/index.js";
 import { VERSION } from "../src/version.js";
@@ -15,6 +15,42 @@ function client(): MongoClient {
 }
 afterEach(async () => {
   await Promise.all(clients.splice(0).map((c) => c.close()));
+});
+
+describe("store read settings", () => {
+  it.each([
+    { readPreference: "secondaryPreferred" as const },
+    { promoteValues: false },
+    { promoteLongs: false },
+    { useBigInt64: true },
+    { bsonRegExp: true },
+    { raw: true },
+  ])(
+    "reads from the primary as plain values whatever the client sets: %j",
+    (options) => {
+      const configured = new MongoClient("mongodb://127.0.0.1:27017", options);
+      clients.push(configured);
+      const store = new MongoDBSessionStore({
+        client: configured,
+        dbName: "d",
+      });
+      const collections = store as unknown as Record<
+        "entries" | "summaries" | "counters",
+        Collection
+      >;
+      for (const name of ["entries", "summaries", "counters"] as const) {
+        const collection = collections[name];
+        expect(collection.readPreference?.mode, name).toBe("primary");
+        expect(collection.bsonOptions, name).toMatchObject({
+          promoteValues: true,
+          promoteLongs: true,
+          useBigInt64: false,
+          bsonRegExp: false,
+          raw: false,
+        });
+      }
+    },
+  );
 });
 
 describe("store boundary validation", () => {
