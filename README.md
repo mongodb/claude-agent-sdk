@@ -14,21 +14,32 @@ decided. No upstream Anthropic conformance tests have been copied.
 
 ## Repository layout
 
-One package, `@mongodb/claude-agent-sdk`; each integration is a subpath
-export and keeps its code, tests and example together:
+One package, `@mongodb/claude-agent-sdk`. Each integration is a top-level
+folder, published as a subpath export, that keeps everything for it together:
 
-| Path                         | Contents                                                        |
-| ---------------------------- | --------------------------------------------------------------- |
-| `src/<integration>/`         | the published library code for that subpath                     |
-| `tests/<integration>/`       | its unit, live and smoke tests, with their fixtures and helpers |
-| `examples/<integration>/`    | runnable examples, not published                                |
-| `tests/package.test.ts`      | package-wide checks: import paths, types, published files       |
-| `tests/helpers/`, `scripts/` | shared test gates and local MongoDB setup                       |
+```
+package.json, tsconfig*.json   one package and its build
+scripts/                       shared local MongoDB setup
+tests/                         package-wide checks only
+session-store/                 @mongodb/claude-agent-sdk/session-store
+  src/                         the library (published)
+  tests/                       unit, live and smoke tests, fixtures, helpers
+  examples/                    the demo CLI (not published)
+```
 
-Today the only integration is `session-store`. Test files are picked up by
-name: `*.live.test.ts` run in `npm run test:live` and `*.smoke.test.ts` in
-`npm run smoke:mongodb`, so a new integration's suites join without script
-changes.
+Package-wide tests check that every integration folder (one with
+`src/index.ts`) is exported, imports by name and is published with nothing
+else, and that an integration's `src/` imports only its own code, Node
+built-ins and peer dependencies, never another integration's internals.
+Code shared between integrations would go in a non-exported `shared/src/`.
+
+To add an integration, create `<name>/src/index.ts` and `<name>/tests/`, then
+add `"./<name>"` to `exports` in `package.json`; the package tests report
+anything missing. Typechecking, the build and test discovery need no changes:
+`*.live.test.ts` run in `npm run test:live` and `*.smoke.test.ts` in
+`npm run smoke:mongodb`. Give an integration's own peer dependencies
+`peerDependenciesMeta` `optional: true` so other integrations' users need not
+install them.
 
 ## Local setup and conversation
 

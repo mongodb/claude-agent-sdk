@@ -3,7 +3,7 @@ dist/
 coverage/
 tmp/
 docs/
-tests/*/interop/
+*/interop/
 __pycache__/
 .env
 .env.*

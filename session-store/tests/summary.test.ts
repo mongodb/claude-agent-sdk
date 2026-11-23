@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  foldSummary,
-  isoToEpochMs,
-  toSdkSummary,
-} from "../../src/session-store/summary.js";
+import { foldSummary, isoToEpochMs, toSdkSummary } from "../src/summary.js";
 
 describe("Python-compatible summary fold", () => {
   it("renames every stored field for the SDK without touching unknown or nested data", () => {

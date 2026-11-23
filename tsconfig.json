@@ -9,10 +9,11 @@
     "types": ["node"]
   },
   "include": [
-    "src/**/*.ts",
-    "examples/**/*.ts",
+    "*/src/**/*.ts",
+    "*/examples/**/*.ts",
+    "*/tests/**/*.ts",
     "tests/**/*.ts",
     "vitest.config.ts"
   ],
-  "exclude": ["tests/*/interop", "tests/fixtures/consumer.ts"]
+  "exclude": ["*/interop", "tests/fixtures/consumer.ts"]
 }

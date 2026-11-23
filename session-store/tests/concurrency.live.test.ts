@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { MongoClient } from "mongodb";
 import type { SessionStoreEntry } from "@anthropic-ai/claude-agent-sdk";
-import { MongoDBSessionStore } from "../../src/session-store/index.js";
-import { foldSummary } from "../../src/session-store/summary.js";
+import { MongoDBSessionStore } from "../src/index.js";
+import { foldSummary } from "../src/summary.js";
 import { liveContext, liveUri } from "./helpers/mongodb.js";
 
 type Key = { projectKey: string; sessionId: string; subpath?: string };

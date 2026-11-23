@@ -1,42 +1,63 @@
 import { execFile } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { beforeAll, describe, expect, it } from "vitest";
+import { integrations, root, sourceFiles } from "./helpers/integrations.js";
 
 const run = promisify(execFile);
-const root = fileURLToPath(new URL("..", import.meta.url));
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+const NAME = "@mongodb/claude-agent-sdk";
+const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
 /** Runs a command in the package root, as an application would see it. */
 const inRoot = (command: string, args: string[]) =>
   run(command, args, { cwd: root, maxBuffer: 4 * 1024 * 1024 });
+
+/** Imports a specifier by package name in a fresh Node process; returns its export names. */
+async function exportedNames(specifier: string): Promise<string[]> {
+  const { stdout } = await inRoot(process.execPath, [
+    "--input-type=module",
+    "-e",
+    `console.log(JSON.stringify(Object.keys(await import(${JSON.stringify(specifier)}))));`,
+  ]);
+  return JSON.parse(stdout);
+}
 
 describe("published package", () => {
   beforeAll(async () => {
     await inRoot(npm, ["run", "--silent", "build"]);
   }, 120_000);
 
-  it("imports MongoDBSessionStore from @mongodb/claude-agent-sdk/session-store", async () => {
-    const { stdout } = await inRoot(process.execPath, [
-      "--input-type=module",
-      "-e",
-      `const m = await import("@mongodb/claude-agent-sdk/session-store");
-       console.log(JSON.stringify({ keys: Object.keys(m), type: typeof m.MongoDBSessionStore }));`,
+  it("has one integration so far, session-store", () => {
+    expect(integrations()).toEqual(["session-store"]);
+  });
+
+  it("exports every integration folder as a subpath, and nothing else", () => {
+    const expected: Record<string, unknown> = {
+      "./package.json": "./package.json",
+    };
+    for (const name of integrations()) {
+      expected[`./${name}`] = {
+        types: `./dist/${name}/src/index.d.ts`,
+        import: `./dist/${name}/src/index.js`,
+      };
+    }
+    expect(manifest.exports).toEqual(expected);
+  });
+
+  it.each(integrations())("imports %s by package name", async (name) => {
+    expect((await exportedNames(`${NAME}/${name}`)).length).toBeGreaterThan(0);
+  });
+
+  it("exposes MongoDBSessionStore and only it from the session-store subpath", async () => {
+    expect(await exportedNames(`${NAME}/session-store`)).toEqual([
+      "MongoDBSessionStore",
     ]);
-    expect(JSON.parse(stdout)).toEqual({
-      keys: ["MongoDBSessionStore"],
-      type: "function",
-    });
   });
 
   it("exposes nothing at the bare package name", async () => {
-    await expect(
-      inRoot(process.execPath, [
-        "--input-type=module",
-        "-e",
-        'await import("@mongodb/claude-agent-sdk");',
-      ]),
-    ).rejects.toMatchObject({
+    await expect(exportedNames(NAME)).rejects.toMatchObject({
       stderr: expect.stringContaining("ERR_PACKAGE_PATH_NOT_EXPORTED"),
     });
   });
@@ -66,23 +87,20 @@ describe("published package", () => {
     60_000,
   );
 
-  it("publishes only the built library, its types and the README", async () => {
+  it("publishes only the integrations' built source, its types and the README", async () => {
     const { stdout } = await inRoot(npm, ["pack", "--dry-run", "--json"]);
     const [pack] = JSON.parse(stdout) as [
       { name: string; files: Array<{ path: string }> },
     ];
-    expect(pack.name).toBe("@mongodb/claude-agent-sdk");
+    expect(pack.name).toBe(NAME);
+    const built = integrations()
+      .flatMap(sourceFiles)
+      .flatMap((file) => {
+        const out = `dist/${file.replace(/\.ts$/, "")}`;
+        return [`${out}.d.ts`, `${out}.js`];
+      });
     expect(pack.files.map((f) => f.path).sort()).toEqual(
-      [
-        "README.md",
-        "package.json",
-        ...["index", "numbers", "store", "summary", "version"].flatMap(
-          (name) => [
-            `dist/session-store/${name}.d.ts`,
-            `dist/session-store/${name}.js`,
-          ],
-        ),
-      ].sort(),
+      ["README.md", "package.json", ...built].sort(),
     );
   });
 });

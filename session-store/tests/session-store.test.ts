@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MongoClient } from "mongodb";
 import { readFileSync } from "node:fs";
-import { MongoDBSessionStore } from "../../src/session-store/index.js";
-import { VERSION } from "../../src/session-store/version.js";
+import { MongoDBSessionStore } from "../src/index.js";
+import { VERSION } from "../src/version.js";
 import type { SessionKey } from "@anthropic-ai/claude-agent-sdk";
 
 const clients: MongoClient[] = [];

@@ -5,8 +5,8 @@
   "type": "module",
   "exports": {
     "./session-store": {
-      "types": "./dist/session-store/index.d.ts",
-      "import": "./dist/session-store/index.js"
+      "types": "./dist/session-store/src/index.d.ts",
+      "import": "./dist/session-store/src/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -15,8 +15,8 @@
     "README.md"
   ],
   "scripts": {
-    "chat": "node --env-file-if-exists=.env --import tsx examples/session-store/chat.ts",
-    "db:check": "node --env-file-if-exists=.env --import tsx examples/session-store/check-mongodb.ts",
+    "chat": "node --env-file-if-exists=.env --import tsx session-store/examples/chat.ts",
+    "db:check": "node --env-file-if-exists=.env --import tsx session-store/examples/check-mongodb.ts",
     "setup:local": "bash scripts/setup-local.sh",
     "db:stop-local": "bash scripts/stop-local.sh",
     "typecheck": "tsc --noEmit",
