@@ -43,35 +43,28 @@ first handshake carries its attribution.
 | `append`, `load`, `listSessions`, `listSessionSummaries`, `listSubkeys`, `delete` | The SDK's `SessionStore` contract; called by the SDK      |
 | `deleteInactive(olderThanMs)`                                                     | Deletes every session with no append for the given period |
 
-## Client configuration
-
-The application owns the `MongoClient`: its URI, authentication, TLS,
-connection pool, timeouts and lifecycle. The store never connects or closes
-it. Atlas needs only an Atlas connection string, with credentials, TLS and
-network access configured as usual. Changing the URI does not migrate
-existing data.
-
-The example above shows the recommended settings:
-
-- **Primary reads and majority writes**, so that a resumed session reads the
-  latest entries and an acknowledged append survives a failover.
-- **`serverSelectionTimeoutMS` and `socketTimeoutMS`**, so that an unreachable
-  server or a stalled connection fails the call instead of running into the
-  SDK's 60-second limit on each `append()`. `socketTimeoutMS` bounds each
-  command's wait, not a call's total time; an `append()` sends at least four
-  commands. These settings behave the same on driver 6 and 7. The driver's
-  `timeoutMS` has no effect on driver 7 and is not recommended.
-
-For its own collections only, the store always reads from the primary and
-always decodes documents as plain JavaScript values, whatever the client's
-read preference or BSON options (`promoteValues`, `promoteLongs`,
-`useBigInt64`, `bsonRegExp`, `raw`). Entries therefore reach the SDK
-unchanged and JSON-compatible.
-
 | Option                                                           | Default                                                                         |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `dbName`                                                         | The database in the connection string, otherwise `test`; set it explicitly      |
 | `entriesCollection`, `summariesCollection`, `countersCollection` | `claude_session_entries`, `claude_session_summaries`, `claude_session_counters` |
+
+## Client configuration
+
+The application owns the `MongoClient`; the store never connects or closes
+it. Any connection string works, including Atlas (`mongodb+srv://`).
+Recommended settings, as in the example:
+
+| Setting                    | Value               | Why                                                                    |
+| -------------------------- | ------------------- | ---------------------------------------------------------------------- |
+| `readPreference`           | `"primary"`         | A resumed session reads the latest entries                             |
+| `writeConcern`             | `{ w: "majority" }` | An acknowledged append survives a failover                             |
+| `serverSelectionTimeoutMS` | `10_000`            | An unreachable server fails the call quickly                           |
+| `socketTimeoutMS`          | `20_000`            | A stalled connection fails before the SDK's 60-second `append()` limit |
+
+The driver's `timeoutMS` has no effect on driver 7; use the settings above.
+For its own collections, the store always reads from the primary and returns
+plain JavaScript values, whatever the client's read preference or BSON
+options.
 
 ## Retention
 
@@ -114,13 +107,28 @@ index; that would truncate live sessions.
 
 ## Compatibility with the Python adapter
 
-The store uses the same collections, document layout and concurrency
-protocol as the released
-[Python adapter](https://github.com/mongodb-developer/claude-agent-sdk-mongodb-session-store),
-so a session written by either can be listed, resumed, extended and deleted
-by the other. Both SDKs scope sessions by a key derived from the project
-directory, so both applications must run from the same canonical directory
-on the same operating system family, with an explicit `dbName`.
+Both packages read and write the same collections and documents, so a
+session can be shared between a TypeScript and a Python application.
+
+|                  | This package                                            | [Python adapter](https://github.com/mongodb-developer/claude-agent-sdk-mongodb-session-store) |
+| ---------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Package          | `@mongodb/claude-agent-sdk/session-store`               | `claude-agent-sdk-mongodb-session-store`                                                      |
+| Claude Agent SDK | `@anthropic-ai/claude-agent-sdk` 0.3.318 or later 0.3.x | `claude-agent-sdk` 0.1.66 or later                                                            |
+| MongoDB driver   | `mongodb` 6.18 or later, including 7.x                  | `pymongo` 4.14 or later                                                                       |
+| Runtime          | Node.js 22 or later                                     | Python 3.10 or later                                                                          |
+| Validated with   | SDK 0.3.318, driver 6.18.0 and 7.9.1                    | Adapter 0.1.1, SDK 0.2.161, pymongo 4.18.2                                                    |
+
+| Operation                         | TypeScript, on a Python session | Python, on a TypeScript session |
+| --------------------------------- | ------------------------------- | ------------------------------- |
+| Resume, including subagents       | Supported                       | Supported                       |
+| List, with title and first prompt | Supported                       | Supported                       |
+| Append, also concurrently         | Supported                       | Supported                       |
+| Resend entries without duplicates | Supported                       | Supported                       |
+| Delete and retention sweep        | Supported                       | Supported                       |
+
+Both applications must use the same database name and run from the same
+project directory on the same operating system family, because both SDKs
+derive the session's project key from that directory.
 
 ## Demo
 
