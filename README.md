@@ -145,7 +145,10 @@ One persisted representation is used by both languages:
 - Summary data at rest is exactly the Python SDK fold's output. The adapter
   folds with a direct port of it and renames fields to camelCase only for
   the TypeScript SDK. This intentionally interprets SDK-owned summary data
-  rather than following the SDK's opaque-data recommendation.
+  rather than following the SDK's opaque-data recommendation. `npm test`
+  checks the port against 400 generated cases folded by Python SDK 0.2.161
+  (`session-store/tests/fixtures/fold-corpus.expected.json`), with no Python
+  needed.
 
 Both SDKs scope a session ID by a directory-derived project key. The same ID
 under a different project key is a different lookup. For SDK-driven cross-language
