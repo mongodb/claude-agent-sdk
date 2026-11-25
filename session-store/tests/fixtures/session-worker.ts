@@ -25,7 +25,7 @@ async function main(): Promise<void> {
     readPreference: "primary",
     writeConcern: { w: "majority" },
     serverSelectionTimeoutMS: 5_000,
-    timeoutMS: 15_000,
+    socketTimeoutMS: 15_000,
   });
   const store = new MongoDBSessionStore({ client, dbName: request.dbName });
   const loads: SessionKey[] = [];

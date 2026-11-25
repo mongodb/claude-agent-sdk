@@ -8,7 +8,7 @@ export function createDevelopmentMongoClient(
       readPreference: "primary",
       writeConcern: { w: "majority" },
       serverSelectionTimeoutMS: 10_000,
-      timeoutMS: 20_000,
+      socketTimeoutMS: 20_000,
     }),
     dbName: env.MONGODB_DB_NAME ?? "claude",
   };

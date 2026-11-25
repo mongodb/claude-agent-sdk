@@ -17,6 +17,12 @@ afterEach(async () => {
   await Promise.all(clients.splice(0).map((c) => c.close()));
 });
 
+/** The driver names a client's handshake sends, on driver 6 or 7. */
+async function handshakeNames(c: MongoClient): Promise<string[]> {
+  const metadata = await (c.options as { metadata?: unknown }).metadata;
+  return (metadata as { driver: { name: string } }).driver.name.split("|");
+}
+
 describe("store read settings", () => {
   it.each([
     { readPreference: "secondaryPreferred" as const },
@@ -54,7 +60,7 @@ describe("store read settings", () => {
 });
 
 describe("store boundary validation", () => {
-  it("attributes one caller-owned client once and never connects it", () => {
+  it("attributes one caller-owned client once and never connects it", async () => {
     const c = client();
     const connect = vi.spyOn(c, "connect");
     const close = vi.spyOn(c, "close");
@@ -63,19 +69,32 @@ describe("store boundary validation", () => {
     expect(connect).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
     expect(c.options.appName).toBe("caller-application");
-    expect(c.options.additionalDriverInfo).toEqual([
-      { name: "claude-sdk-sessionstore", version: VERSION },
+    expect(await handshakeNames(c)).toEqual([
+      "nodejs",
+      "claude-sdk-sessionstore",
+    ]);
+  });
+
+  it("does not attribute again when the client already names the store", async () => {
+    const c = new MongoClient("mongodb://127.0.0.1:27017", {
+      driverInfo: { name: "claude-sdk-sessionstore", version: VERSION },
+    });
+    clients.push(c);
+    new MongoDBSessionStore({ client: c, dbName: "claude" });
+    expect(await handshakeNames(c)).toEqual([
+      "nodejs",
+      "claude-sdk-sessionstore",
     ]);
   });
 
   it.each(["", "a..b", "system.sessions", "bad$name", "bad\0name", ".bad"])(
     "rejects collection %j before changing client metadata",
-    (name) => {
+    async (name) => {
       const c = client();
       expect(
         () => new MongoDBSessionStore({ client: c, entriesCollection: name }),
       ).toThrow();
-      expect(c.options.additionalDriverInfo).toEqual([]);
+      expect(await handshakeNames(c)).toEqual(["nodejs"]);
     },
   );
 

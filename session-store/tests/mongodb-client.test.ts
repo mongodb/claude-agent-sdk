@@ -10,7 +10,7 @@ describe("application-owned MongoDB client", () => {
       expect(client.options.readPreference.mode).toBe("primary");
       expect(client.options.writeConcern?.w).toBe("majority");
       expect(client.options.serverSelectionTimeoutMS).toBe(10_000);
-      expect(client.options.timeoutMS).toBe(20_000);
+      expect(client.options.socketTimeoutMS).toBe(20_000);
     } finally {
       await client.close();
     }

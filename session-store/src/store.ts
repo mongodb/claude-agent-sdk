@@ -12,6 +12,7 @@ import {
   ObjectId,
   type Collection,
   type CollectionOptions,
+  type DriverInfo,
 } from "mongodb";
 import { foldSummary, toSdkSummary } from "./summary.js";
 import { safeInteger as integer, type Integer } from "./numbers.js";
@@ -65,11 +66,8 @@ function requireString(label: string, value: unknown): asserts value is string {
   if (!value) throw new RangeError(`${label} must not be empty`);
 }
 
-/**
- * Validates a key before it reaches a query filter (a non-string such as
- * `{ $ne: "" }` would act as an operator). The SDK omits `subpath` for the
- * main transcript; an explicit empty subpath is rejected.
- */
+// Validates a key before it reaches a filter, where `{ $ne: "" }` would be an
+// operator. The SDK omits the main subpath, so an explicit "" is rejected.
 function keyParts(key: Partial<SessionKey>): CounterId {
   if (!key || typeof key !== "object") {
     throw new TypeError("key must be an object");
@@ -103,7 +101,12 @@ function attributeClient(client: MongoClient): void {
   if (typeof client.appendMetadata !== "function") {
     throw new TypeError("MongoDB driver 6.18 or later is required");
   }
-  const { driverInfo, additionalDriverInfo } = client.options;
+  // Driver 6 lists appended info and appends duplicates; driver 7 hides the
+  // list but skips an identical append itself.
+  const { driverInfo, additionalDriverInfo } = client.options as {
+    driverInfo?: DriverInfo;
+    additionalDriverInfo?: DriverInfo[];
+  };
   if (
     driverInfo?.name?.split("|").includes(DRIVER_NAME) ||
     additionalDriverInfo?.some((info) => info.name === DRIVER_NAME)
@@ -113,10 +116,8 @@ function attributeClient(client: MongoClient): void {
   client.appendMetadata({ name: DRIVER_NAME, version: VERSION });
 }
 
-/**
- * MongoDB-backed SessionStore sharing the released Python adapter's
- * collections, fields, indexes and concurrency protocol.
- */
+/** MongoDB SessionStore sharing the released Python adapter's collections,
+ * fields, indexes and concurrency protocol. */
 export class MongoDBSessionStore implements SessionStore {
   private readonly entries: Collection<Entry>;
   private readonly summaries: Collection<Summary>;
@@ -208,12 +209,8 @@ export class MongoDBSessionStore implements SessionStore {
     }
   }
 
-  /**
-   * Inserts `docs`, skipping any whose uuid is already stored in the same
-   * transcript (SDK retries and re-imports resend entries). Unordered, so
-   * entries after a duplicate are still inserted; order comes from position.
-   * Returns whether nothing was skipped.
-   */
+  // Inserts docs unordered, skipping uuids already stored in the transcript
+  // (SDK retries resend them); returns whether nothing was skipped.
   private async insertNew(docs: Entry[]): Promise<boolean> {
     try {
       await this.entries.insertMany(docs, { ordered: false });
@@ -289,12 +286,8 @@ export class MongoDBSessionStore implements SessionStore {
     });
   }
 
-  /**
-   * Deletes one subagent transcript, or the whole session (every transcript
-   * and the summary) when `key` has no subpath. Counters are kept so an
-   * append racing the delete cannot restart positions; deleteInactive()
-   * removes them once idle.
-   */
+  /** Deletes one subagent transcript, or with no subpath the whole session;
+   * counters stay so a racing append cannot restart positions. */
   async delete(key: SessionKey): Promise<void> {
     const parts = keyParts(key);
     if (parts.subpath !== MAIN) {
@@ -307,14 +300,8 @@ export class MongoDBSessionStore implements SessionStore {
     });
   }
 
-  /**
-   * Deletes every session, across all projects, with no append to any of
-   * its transcripts for `olderThanMs`. Sessions are removed whole, never
-   * truncated, along with their idle counters. Returns how many sessions
-   * had entries deleted. Run on a schedule. Same semantics as Python's
-   * delete_inactive(); an append landing while its session is swept can be
-   * lost, as there it had been idle for the whole period.
-   */
+  /** Deletes, across all projects, every whole session with no append for
+   * `olderThanMs`, as Python's delete_inactive(); returns sessions deleted. */
   async deleteInactive(olderThanMs: number): Promise<number> {
     if (!Number.isSafeInteger(olderThanMs) || olderThanMs <= 0) {
       throw new RangeError("olderThanMs must be a positive integer");
@@ -358,12 +345,8 @@ export class MongoDBSessionStore implements SessionStore {
     return result.deletedCount;
   }
 
-  /**
-   * Folds a main-transcript batch into the summary with a compare-and-swap
-   * on `rev`, which changes on every write, so writers in any process or
-   * language cannot overwrite each other. A lost race, a gap in positions or
-   * a skipped duplicate rebuilds the summary from the stored entries.
-   */
+  // Folds a main-transcript batch in with a compare-and-swap on `rev`; a lost
+  // race, a position gap or a skipped duplicate rebuilds from the entries.
   private async updateSummary(
     parts: CounterId,
     entries: SessionStoreEntry[],
@@ -409,12 +392,8 @@ export class MongoDBSessionStore implements SessionStore {
     );
   }
 
-  /**
-   * The summary fields to write, or undefined if the session has no main
-   * entries left. Only a batch that directly follows the last folded
-   * position is folded incrementally; refolding an old entry would roll its
-   * last-wins fields back.
-   */
+  // The summary to write, or undefined with no main entries left; only a batch
+  // right after the last folded position folds incrementally.
   private async nextSummary(
     id: SessionId,
     previous: Summary | null,
@@ -457,12 +436,8 @@ export class MongoDBSessionStore implements SessionStore {
   }
 }
 
-/**
- * Waits a random 0 to min(2^attempt, 64) ms after losing a summary race, so
- * writers contending for one session stop retrying in lockstep. Only retry
- * timing differs from the Python adapter, which retries immediately; what is
- * stored is the same.
- */
+// Waits a random 0 to min(2^attempt, 64) ms after a lost summary race so
+// writers stop retrying in lockstep; Python retries at once.
 function contentionBackoff(attempt: number): Promise<void> {
   const ms = Math.random() * Math.min(2 ** attempt, 64);
   return new Promise((resolve) => setTimeout(resolve, ms));

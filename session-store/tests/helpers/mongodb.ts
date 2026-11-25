@@ -16,7 +16,7 @@ export function liveContext() {
       readPreference: "primary",
       writeConcern: { w: "majority" },
       serverSelectionTimeoutMS: 5_000,
-      timeoutMS: 10_000,
+      socketTimeoutMS: 10_000,
       monitorCommands: true,
     });
     await context.client.connect();

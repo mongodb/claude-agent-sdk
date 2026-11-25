@@ -69,12 +69,20 @@ events as failures even when the model returned an answer.
 
 ## Library usage
 
-`mongodb` (6.18 or later 6.x) and `@anthropic-ai/claude-agent-sdk` (0.3.318
-or later 0.3.x) are peer dependencies: the store uses your application's
-copies, so the client you pass in and the store share one driver. Build
-locally with `npm run build`. The subpath exports only the store and its
-options, not the CLI or development-client factory; the bare package name
-exports nothing.
+`mongodb` (6.18 or later, including 7.x) and `@anthropic-ai/claude-agent-sdk`
+(0.3.318 or later 0.3.x) are peer dependencies: the store uses your
+application's copies, so the client you pass in and the store share one
+driver. The package is ESM; it can also be loaded with `require()` on Node.js
+22.12 or later. The subpath exports only the store and its options, not the
+CLI or development-client factory; the bare package name exports nothing.
+
+The example bounds waiting with `serverSelectionTimeoutMS` and
+`socketTimeoutMS`, which behave the same on driver 6 and 7: an unreachable
+server or a stalled connection fails the call instead of hanging until the
+SDK's 60-second limit on each `append()`. `socketTimeoutMS` limits how long
+one command may wait for a reply, not a call's total time; an `append()`
+sends at least four commands, and more under contention. The driver's
+`timeoutMS` is not used: it is deprecated in driver 7 and has no effect there.
 
 ```ts
 import { MongoClient } from "mongodb";
@@ -85,7 +93,7 @@ const client = new MongoClient("mongodb://127.0.0.1:27017", {
   readPreference: "primary",
   writeConcern: { w: "majority" },
   serverSelectionTimeoutMS: 10_000,
-  timeoutMS: 20_000,
+  socketTimeoutMS: 20_000,
 });
 try {
   const store = new MongoDBSessionStore({ client, dbName: "claude" });
@@ -229,9 +237,10 @@ Without the explicit flag and credential, no paid smoke is started.
 - Transcripts are sensitive and untrusted input. Project keys are namespaces,
   not authorization controls. Use application-level tenant/access controls.
 
-Validated development pins: TypeScript SDK 0.3.318, MongoDB driver 6.18.0,
-Python SDK 0.2.161, Python adapter 0.1.1 at `55cd88a`. The peer ranges admit
-later minor and patch releases, but only these pins are tested. `npm test`
+Validated development pins: TypeScript SDK 0.3.318, MongoDB driver 6.18.0
+(also validated on 7.9.1), Python SDK 0.2.161, Python adapter 0.1.1 at
+`55cd88a`. The peer ranges admit later minor and patch releases, but only
+these versions are tested. `npm test`
 checks the package's import path, types and published file list from inside
 the repository. Replica-set/Atlas failures, full real-agent cross-language
 resume, installing the packed tarball into a clean application, CI and
