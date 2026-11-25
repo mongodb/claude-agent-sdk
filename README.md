@@ -248,3 +248,7 @@ checks the package's import path, types and published file list from inside
 the repository. Replica-set/Atlas failures, full real-agent cross-language
 resume, installing the packed tarball into a clean application, CI and
 publication are later gates.
+
+## License
+
+Apache License 2.0; see [LICENSE](LICENSE).

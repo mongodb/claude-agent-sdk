@@ -106,7 +106,14 @@ describe("published package", () => {
     60_000,
   );
 
-  it("publishes only the integrations' built source, its types and the README", async () => {
+  it("is licensed Apache-2.0 and ships the license text", () => {
+    expect(manifest.license).toBe("Apache-2.0");
+    expect(readFileSync(join(root, "LICENSE"), "utf8")).toContain(
+      "Apache License\n                           Version 2.0, January 2004",
+    );
+  });
+
+  it("publishes only the integrations' built source, its types, the README and the license", async () => {
     expect(pack.name).toBe(NAME);
     const built = integrations()
       .flatMap(sourceFiles)
@@ -115,7 +122,7 @@ describe("published package", () => {
         return [`${out}.d.ts`, `${out}.js`];
       });
     expect(pack.files.map((f) => f.path).sort()).toEqual(
-      ["README.md", "package.json", ...built].sort(),
+      ["LICENSE", "README.md", "package.json", ...built].sort(),
     );
   });
 });

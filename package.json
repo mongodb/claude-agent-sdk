@@ -1,6 +1,23 @@
 {
   "name": "@mongodb/claude-agent-sdk",
   "version": "0.0.0",
+  "description": "MongoDB integrations for the Claude Agent SDK",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mongodb-developer/claude-agent-sdk.git"
+  },
+  "homepage": "https://github.com/mongodb-developer/claude-agent-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/mongodb-developer/claude-agent-sdk/issues"
+  },
+  "keywords": [
+    "mongodb",
+    "claude",
+    "claude-agent-sdk",
+    "session-store",
+    "anthropic"
+  ],
   "private": true,
   "type": "module",
   "exports": {
@@ -17,6 +34,8 @@
   "scripts": {
     "chat": "node --env-file-if-exists=.env --import tsx session-store/examples/chat.ts",
     "db:check": "node --env-file-if-exists=.env --import tsx session-store/examples/check-mongodb.ts",
+    "explore": "node --env-file-if-exists=.env --import tsx session-store/examples/explore.ts",
+    "inspect": "node --env-file-if-exists=.env --import tsx session-store/examples/inspect.ts",
     "setup:local": "bash scripts/setup-local.sh",
     "db:stop-local": "bash scripts/stop-local.sh",
     "typecheck": "tsc --noEmit",
