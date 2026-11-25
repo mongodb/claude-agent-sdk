@@ -11,6 +11,7 @@ import {
   MongoServerError,
   ObjectId,
   type Collection,
+  type CollectionOptions,
 } from "mongodb";
 import { foldSummary, toSdkSummary } from "./summary.js";
 import { safeInteger as integer, type Integer } from "./numbers.js";
@@ -46,6 +47,17 @@ const MAIN = "";
 const DRIVER_NAME = "claude-sdk-sessionstore";
 const SUMMARY_WRITE_ATTEMPTS = 16;
 const UUID_DUPLICATE = /\bindex: key_uuid_idx dup key:/;
+
+// Overrides the client: primary reads see the latest writes, and plain
+// values keep entries JSON-compatible (Python writes large ints as int64).
+const COLLECTION_OPTIONS: CollectionOptions = {
+  readPreference: "primary",
+  promoteValues: true,
+  promoteLongs: true,
+  useBigInt64: false,
+  bsonRegExp: false,
+  raw: false,
+};
 
 function requireString(label: string, value: unknown): asserts value is string {
   if (typeof value !== "string")
@@ -130,9 +142,9 @@ export class MongoDBSessionStore implements SessionStore {
       throw new RangeError("Store collections must have distinct names");
     }
     const db = options.client.db(options.dbName);
-    this.entries = db.collection<Entry>(names[0]);
-    this.summaries = db.collection<Summary>(names[1]);
-    this.counters = db.collection<Counter>(names[2]);
+    this.entries = db.collection<Entry>(names[0], COLLECTION_OPTIONS);
+    this.summaries = db.collection<Summary>(names[1], COLLECTION_OPTIONS);
+    this.counters = db.collection<Counter>(names[2], COLLECTION_OPTIONS);
     attributeClient(options.client);
   }
 
@@ -391,7 +403,9 @@ export class MongoDBSessionStore implements SessionStore {
       await contentionBackoff(attempt);
     }
     throw new Error(
-      `Summary compare-and-swap exhausted ${SUMMARY_WRITE_ATTEMPTS} attempts`,
+      `Summary for project_key ${JSON.stringify(id.project_key)}, ` +
+        `session_id ${JSON.stringify(id.session_id)} kept changing; ` +
+        `compare-and-swap exhausted ${SUMMARY_WRITE_ATTEMPTS} attempts`,
     );
   }
 
