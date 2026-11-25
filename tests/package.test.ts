@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -14,19 +14,32 @@ const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const inRoot = (command: string, args: string[]) =>
   run(command, args, { cwd: root, maxBuffer: 4 * 1024 * 1024 });
 
-/** Imports a specifier by package name in a fresh Node process; returns its export names. */
-async function exportedNames(specifier: string): Promise<string[]> {
+/** Loads a specifier by package name in a fresh Node process; returns its export names. */
+async function exportedNames(
+  specifier: string,
+  how: "import" | "require" = "import",
+): Promise<string[]> {
+  const load =
+    how === "import"
+      ? `await import(${JSON.stringify(specifier)})`
+      : `require(${JSON.stringify(specifier)})`;
   const { stdout } = await inRoot(process.execPath, [
-    "--input-type=module",
+    `--input-type=${how === "import" ? "module" : "commonjs"}`,
     "-e",
-    `console.log(JSON.stringify(Object.keys(await import(${JSON.stringify(specifier)}))));`,
+    `(async () => console.log(JSON.stringify(Object.keys(${load}))))();`,
   ]);
   return JSON.parse(stdout);
 }
 
+type Pack = { name: string; files: Array<{ path: string }> };
+let pack: Pack;
+
 describe("published package", () => {
+  // Packing from no build proves prepack builds before every pack and publish.
   beforeAll(async () => {
-    await inRoot(npm, ["run", "--silent", "build"]);
+    rmSync(join(root, "dist"), { recursive: true, force: true });
+    const { stdout } = await inRoot(npm, ["pack", "--dry-run", "--json"]);
+    [pack] = JSON.parse(stdout) as [Pack];
   }, 120_000);
 
   it("has one integration so far, session-store", () => {
@@ -40,7 +53,7 @@ describe("published package", () => {
     for (const name of integrations()) {
       expected[`./${name}`] = {
         types: `./dist/${name}/src/index.d.ts`,
-        import: `./dist/${name}/src/index.js`,
+        default: `./dist/${name}/src/index.js`,
       };
     }
     expect(manifest.exports).toEqual(expected);
@@ -48,6 +61,12 @@ describe("published package", () => {
 
   it.each(integrations())("imports %s by package name", async (name) => {
     expect((await exportedNames(`${NAME}/${name}`)).length).toBeGreaterThan(0);
+  });
+
+  it.each(integrations())("requires %s by package name", async (name) => {
+    expect(await exportedNames(`${NAME}/${name}`, "require")).toEqual(
+      await exportedNames(`${NAME}/${name}`),
+    );
   });
 
   it("exposes MongoDBSessionStore and only it from the session-store subpath", async () => {
@@ -88,10 +107,6 @@ describe("published package", () => {
   );
 
   it("publishes only the integrations' built source, its types and the README", async () => {
-    const { stdout } = await inRoot(npm, ["pack", "--dry-run", "--json"]);
-    const [pack] = JSON.parse(stdout) as [
-      { name: string; files: Array<{ path: string }> },
-    ];
     expect(pack.name).toBe(NAME);
     const built = integrations()
       .flatMap(sourceFiles)

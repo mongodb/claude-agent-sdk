@@ -6,7 +6,7 @@
   "exports": {
     "./session-store": {
       "types": "./dist/session-store/src/index.d.ts",
-      "import": "./dist/session-store/src/index.js"
+      "default": "./dist/session-store/src/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -25,6 +25,7 @@
     "smoke:mongodb": "node --import tsx tests/helpers/require-live.ts smoke && vitest run .smoke.test.ts",
     "test:all": "bash scripts/test-all.sh",
     "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run format:check && npm test"
@@ -34,7 +35,7 @@
   },
   "peerDependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.318",
-    "mongodb": "^6.18.0"
+    "mongodb": "^6.18.0 || ^7.0.0"
   },
   "devDependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.318",

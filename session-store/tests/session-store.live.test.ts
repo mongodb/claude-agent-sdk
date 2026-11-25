@@ -260,6 +260,36 @@ describe.skipIf(!liveUri)("live MongoDB adapter", () => {
     expect(await context.store.load(key)).toEqual([first]);
   });
 
+  // The driver exposes no keyPattern on bulk write errors, so the store
+  // recognises uuid duplicates by the index name in the server's message.
+  it("gets the uuid index name in the server's duplicate-key message", async () => {
+    const entry = user("Once");
+    await context.store.append(key, [entry]);
+    const collection = context.client
+      .db(context.dbName)
+      .collection("claude_session_entries");
+    const failure = await collection
+      .insertMany(
+        [
+          {
+            project_key: key.projectKey,
+            session_id: key.sessionId,
+            subpath: "",
+            position: Long.fromNumber(99),
+            mtime: Long.fromNumber(0),
+            uuid: entry.uuid,
+            entry,
+          },
+        ],
+        { ordered: false },
+      )
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(MongoBulkWriteError);
+    const [writeError] = [(failure as MongoBulkWriteError).writeErrors].flat();
+    expect(writeError.code).toBe(11000);
+    expect(writeError.errmsg).toMatch(/\bindex: key_uuid_idx dup key:/);
+  });
+
   it("stores the rest of a batch around a duplicate UUID and rebuilds the summary", async () => {
     const first = user("First");
     await context.store.append(key, [first, user("Second")]);
