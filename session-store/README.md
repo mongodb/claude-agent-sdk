@@ -61,7 +61,6 @@ Recommended settings, as in the example:
 | `serverSelectionTimeoutMS` | `10_000`            | An unreachable server fails the call quickly                           |
 | `socketTimeoutMS`          | `20_000`            | A stalled connection fails before the SDK's 60-second `append()` limit |
 
-The driver's `timeoutMS` has no effect on driver 7; use the settings above.
 For its own collections, the store always reads from the primary and returns
 plain JavaScript values, whatever the client's read preference or BSON
 options.
