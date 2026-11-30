@@ -69,8 +69,9 @@ describe("published package", () => {
     );
   });
 
-  it("exposes MongoDBSessionStore and only it from the session-store subpath", async () => {
+  it("exposes the store and its error from the session-store subpath", async () => {
     expect(await exportedNames(`${NAME}/session-store`)).toEqual([
+      "EntryTooLargeError",
       "MongoDBSessionStore",
     ]);
   });
