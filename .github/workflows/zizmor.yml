@@ -17,6 +17,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
+      actions: read # code scanning upload needs it in private repositories
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1

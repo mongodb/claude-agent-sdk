@@ -43,7 +43,9 @@ jobs:
   tests:
     name: Tests (Node.js 22, MongoDB 8.0)
     needs: lint
-    runs-on: ubuntu-latest
+    # Pinned: drivers-evergreen-tools can't map ubuntu-latest (26.04) to a
+    # MongoDB download.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Check out repository
