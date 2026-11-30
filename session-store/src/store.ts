@@ -5,9 +5,11 @@ import type {
   SessionSummaryEntry,
 } from "@anthropic-ai/claude-agent-sdk";
 import {
+  BSON,
   Long,
   MongoBulkWriteError,
   MongoClient,
+  MongoInvalidArgumentError,
   MongoServerError,
   ObjectId,
   type Collection,
@@ -48,6 +50,33 @@ const MAIN = "";
 const DRIVER_NAME = "claude-sdk-sessionstore";
 const SUMMARY_WRITE_ATTEMPTS = 16;
 const UUID_DUPLICATE = /\bindex: key_uuid_idx dup key:/;
+const MAX_DOCUMENT_BYTES = 16 * 1024 * 1024;
+
+/** A transcript entry does not fit in a MongoDB document (16 MiB), so
+ * retrying cannot help. Names the session and entry; the driver does not. */
+export class EntryTooLargeError extends MongoInvalidArgumentError {
+  override get name(): string {
+    return "EntryTooLargeError";
+  }
+}
+
+// Throws EntryTooLargeError when a failed insert held an oversized document.
+function throwIfOversized(docs: Entry[], cause: unknown): void {
+  let size = 0;
+  let largest = docs[0];
+  for (const doc of docs) {
+    const bytes = BSON.calculateObjectSize(doc);
+    if (bytes > size) [size, largest] = [bytes, doc];
+  }
+  if (size <= MAX_DOCUMENT_BYTES) return;
+  throw new EntryTooLargeError(
+    `Entry (uuid=${JSON.stringify(largest.uuid)}, position ${largest.position}, ` +
+      `${size} bytes encoded) for session_id ${JSON.stringify(largest.session_id)} ` +
+      `in project_key ${JSON.stringify(largest.project_key)}, subpath ` +
+      `${JSON.stringify(largest.subpath)} exceeds MongoDB's 16 MiB document limit`,
+    { cause: cause as Error },
+  );
+}
 
 // Overrides the client: primary reads see the latest writes, and plain
 // values keep entries JSON-compatible (Python writes large ints as int64).
@@ -226,6 +255,7 @@ export class MongoDBSessionStore implements SessionStore {
             failure.code === 11000 && UUID_DUPLICATE.test(failure.errmsg ?? ""),
         )
       ) {
+        throwIfOversized(docs, error);
         throw error;
       }
       return false;
