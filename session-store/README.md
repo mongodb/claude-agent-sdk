@@ -13,6 +13,7 @@ import { MongoClient } from "mongodb";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { MongoDBSessionStore } from "@mongodb/claude-agent-sdk/session-store";
 
+// Production URIs must use TLS and authentication; Atlas (mongodb+srv://) does by default.
 const client = new MongoClient(process.env.MONGODB_URI!, {
   readPreference: "primary",
   writeConcern: { w: "majority" },
@@ -61,6 +62,13 @@ Recommended settings, as in the example:
 | `serverSelectionTimeoutMS` | `10_000`            | An unreachable server fails the call quickly                           |
 | `socketTimeoutMS`          | `20_000`            | A stalled connection fails before the SDK's 60-second `append()` limit |
 
+Writes need the primary, so appends fail during an election. The SDK retries
+a failed `append()`, then drops the batch and the run continues: watch for
+`mirror_error` and `session_writes_lost` messages. `load()` fails once the
+SDK's load timeout passes. `delete` and `deleteInactive` use `deleteMany`,
+which is not retryable, so a failover can stop them partway; run them again
+to finish.
+
 For its own collections, the store always reads from the primary and returns
 plain JavaScript values, whatever the client's read preference or BSON
 options.
@@ -76,8 +84,12 @@ await store.deleteInactive(30 * 86_400_000); // sessions idle for 30 days
 
 It removes whole sessions, all transcripts and the summary, and returns how
 many it deleted. It spans every project in the database, so run it from a
-privileged maintenance job. Do not expire individual entries with a TTL
-index; that would truncate live sessions.
+dedicated maintenance job with its own database user, never from code acting
+for one tenant. It reads only the counters collection (one small document per
+transcript), not the entries, and compares timestamps written by application
+hosts, so clock skew shifts the cutoff by the skew; use periods of days. Do
+not expire individual entries with a TTL index; that would truncate live
+sessions.
 
 ## Behaviour and limits
 
@@ -88,6 +100,11 @@ index; that would truncate live sessions.
   resent entry keeps its original payload. Entries without a `uuid`, such as
   titles and tags, are stored again if the SDK resends them. Other write,
   write-concern and network errors are raised, never treated as duplicates.
+- **Entry size.** An entry over MongoDB's 16 MiB document limit can never be
+  stored, so retrying cannot help. `append()` throws `EntryTooLargeError`
+  (a `MongoInvalidArgumentError`) naming the session, the entry's `uuid` and
+  its size, and the SDK reports `mirror_error` or `session_writes_lost`. Nothing
+  from that batch is stored, and the entry is never truncated.
 - **Summaries.** A per-session summary is maintained on each append, so that
   listing sessions does not reload every transcript. Concurrent writers, in any process,
   update it with an optimistic concurrency check; after 16 lost attempts the
@@ -96,13 +113,44 @@ index; that would truncate live sessions.
   when no subpath is given. There are no transactions: an append already in
   flight can still land after a delete, and the SDK hides a summary whose
   session has no entries.
+- **Unbounded reads.** `load()` returns a whole transcript, and `append()`
+  rebuilds the summary from the whole main transcript after a lost race or a
+  duplicate. Very large sessions under heavy write contention make a single
+  append expensive; `deleteInactive` keeps the data set bounded.
 - **Local transcripts.** The SDK still writes local transcript files.
   `persistSession: false` and file checkpointing are not compatible with a
   session store.
-- **Security.** Transcripts contain everything the agent saw, including tool
-  output, and are untrusted input when resumed. Connect with TLS and a
-  least-privilege user, and derive project keys and session IDs from an
-  authenticated identity: project keys are namespaces, not access control.
+
+## Security
+
+**Transcripts are sensitive.** Every entry is stored verbatim: prompts,
+replies, tool inputs and tool results, which can include file contents,
+command output and credentials. The summary's `data` holds a digest of the
+same material. Treat the three collections as a store of user conversations:
+
+- Connect with TLS and authentication, configured on the `MongoClient` you
+  pass in. The store never reads credentials itself.
+- Give the application a dedicated database user with the `readWrite` role on
+  this one database. `ensureSchema()` needs `createIndex`, which `readWrite`
+  includes; if your user lacks it, run `ensureSchema()` once as an admin.
+- Turn on encryption at rest. If plaintext transcripts must never reach the
+  server, use [Client-Side Field Level Encryption with randomized encryption](https://www.mongodb.com/docs/manual/core/csfle/fundamentals/encryption-algorithms/)
+  on the whole `entry` and `data` objects. The store never queries inside
+  them. Keep identifiers and indexed metadata unencrypted.
+- Project keys and session IDs are namespaces, not access control. The SDK's
+  `SessionStore` interface carries no caller identity, so the store cannot
+  tell who is asking and does not authenticate callers or sign entries.
+  Anyone who can call the store, or read the collections, can read any
+  session. Derive both keys from an authenticated identity, never from
+  untrusted input. For hard isolation between tenants, give each tenant its
+  own database and database user, or encrypt with a separate CSFLE data key
+  per tenant.
+- Write access to these collections controls what a resumed session believes.
+  Never resume from a database that untrusted parties can write to.
+
+Keys are validated before every query: a non-string such as `{ $ne: "" }`
+throws `TypeError` and an empty `projectKey` or `sessionId` throws
+`RangeError`, before any I/O.
 
 ## Compatibility with the Python adapter
 
