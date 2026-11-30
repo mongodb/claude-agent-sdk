@@ -100,6 +100,11 @@ sessions.
   resent entry keeps its original payload. Entries without a `uuid`, such as
   titles and tags, are stored again if the SDK resends them. Other write,
   write-concern and network errors are raised, never treated as duplicates.
+- **Entry size.** An entry over MongoDB's 16 MiB document limit can never be
+  stored, so retrying cannot help. `append()` throws `EntryTooLargeError`
+  (a `MongoInvalidArgumentError`) naming the session, the entry's `uuid` and
+  its size, and the SDK reports `mirror_error` or `session_writes_lost`. Nothing
+  from that batch is stored, and the entry is never truncated.
 - **Summaries.** A per-session summary is maintained on each append, so that
   listing sessions does not reload every transcript. Concurrent writers, in any process,
   update it with an optimistic concurrency check; after 16 lost attempts the

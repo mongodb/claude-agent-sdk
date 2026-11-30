@@ -18,7 +18,7 @@ import {
   query,
   type SessionStoreEntry,
 } from "@anthropic-ai/claude-agent-sdk";
-import { MongoDBSessionStore } from "../src/index.js";
+import { EntryTooLargeError, MongoDBSessionStore } from "../src/index.js";
 import { foldSummary } from "../src/summary.js";
 import { liveContext, liveUri } from "./helpers/mongodb.js";
 
@@ -259,6 +259,23 @@ describe.skipIf(!liveUri)("live MongoDB adapter", () => {
     ).rejects.toThrow("key_position_idx");
     expect(await context.store.load(key)).toEqual([first]);
   });
+
+  it.each([17, 50])(
+    "raises EntryTooLargeError naming the entry for a %i MiB entry",
+    async (mib) => {
+      const big = { ...user("x".repeat(mib * 1024 * 1024)), uuid: "big-entry" };
+      const error = await context.store
+        .append(key, [user("small"), big])
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(EntryTooLargeError);
+      expect((error as Error).message).toContain('uuid="big-entry"');
+      expect((error as Error).message).toContain('session_id "session"');
+      expect((error as Error).cause).toBeDefined();
+      const small = user("still works");
+      await context.store.append(key, [small]);
+      expect(await context.store.load(key)).toEqual([small]);
+    },
+  );
 
   // The driver exposes no keyPattern on bulk write errors, so the store
   // recognises uuid duplicates by the index name in the server's message.
