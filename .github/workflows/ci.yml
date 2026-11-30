@@ -6,6 +6,7 @@ on:
     branches:
       - main
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -77,9 +78,38 @@ jobs:
           SESSION_STORE_MONGODB_URL: ${{ steps.mongodb.outputs.cluster-uri }}
         run: npm run test:live
 
+  package:
+    name: Packed package smoke test
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and pack
+        run: |
+          npm run build
+          mkdir pkg
+          npm pack --pack-destination pkg
+
+      - name: Install and check the tarball in a clean consumer
+        run: bash scripts/pack-smoke.sh pkg/*.tgz
+
   ci-success:
     name: CI Success
-    needs: [lint, tests]
+    needs: [lint, tests, package]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
