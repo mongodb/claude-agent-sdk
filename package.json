@@ -5,11 +5,11 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mongodb-developer/claude-agent-sdk.git"
+    "url": "git+https://github.com/mongodb/claude-agent-sdk.git"
   },
-  "homepage": "https://github.com/mongodb-developer/claude-agent-sdk#readme",
+  "homepage": "https://github.com/mongodb/claude-agent-sdk#readme",
   "bugs": {
-    "url": "https://github.com/mongodb-developer/claude-agent-sdk/issues"
+    "url": "https://github.com/mongodb/claude-agent-sdk/issues"
   },
   "keywords": [
     "mongodb",
