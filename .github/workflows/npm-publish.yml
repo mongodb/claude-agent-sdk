@@ -55,7 +55,7 @@ jobs:
             console.log(`Node ${process.versions.node}, npm ${npm}`);'
 
       - name: Download the signed release tarball
-        uses: actions/download-artifact@v8.0.1
+        uses: actions/download-artifact@v8.0.2
         with:
           name: release-package
           path: pkg/
