@@ -16,8 +16,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      security-events: write
-      actions: read # code scanning upload needs it in private repositories
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
@@ -26,3 +24,8 @@ jobs:
 
       - name: Run zizmor
         uses: zizmorcore/zizmor-action@cc914d7f3750a2d13d75c7f184a1060aa0e9d482 # v0.6.4
+        with:
+          # The organisation blocks Code Security on this repository, so there is
+          # no SARIF upload. Findings fail the job instead. Set this to true, and
+          # restore `security-events: write` and `actions: read`, once it is on.
+          advanced-security: false
