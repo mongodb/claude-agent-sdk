@@ -22,21 +22,25 @@ const client = new MongoClient(process.env.MONGODB_URI!, {
 });
 const store = new MongoDBSessionStore({ client, dbName: "claude" });
 await client.connect();
-await store.ensureSchema(); // idempotent; creates the indexes
+await store.ensureSchema(); // required before the first append; idempotent
 
 for await (const message of query({
   prompt: "Hello",
   options: { sessionStore: store },
 })) {
-  // Keep the result's session_id to resume later. Treat mirror_error and
-  // session_writes_lost messages as failures.
+  // Keep the result's session_id to resume later. Drain the stream, even after result.
+  // Treat mirror_error and session_writes_lost with lost.includes("transcript")
+  // as persistence failures; warn for configuration-only loss.
 }
 ```
 
 To resume, pass `resume: sessionId` with the same store and the same project
 directory. The store looks sessions up by ID and never selects the most
 recent one. Construct the store before connecting the client so that the
-first handshake carries its attribution.
+first handshake carries its attribution. Call `ensureSchema()` before the
+first append: it creates the unique `key_uuid_idx` index that keeps a retried
+entry from being stored twice. See [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
+for how errors surface and what to check first.
 
 | Method                                                                            | Purpose                                                   |
 | --------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -64,7 +68,7 @@ Recommended settings, as in the example:
 
 Writes need the primary, so appends fail during an election. The SDK retries
 a failed `append()`, then drops the batch and the run continues: watch for
-`mirror_error` and `session_writes_lost` messages. `load()` fails once the
+`mirror_error` messages. `load()` fails once the
 SDK's load timeout passes. `delete` and `deleteInactive` use `deleteMany`,
 which is not retryable, so a failover can stop them partway; run them again
 to finish.
@@ -100,10 +104,10 @@ sessions.
   resent entry keeps its original payload. Entries without a `uuid`, such as
   titles and tags, are stored again if the SDK resends them. Other write,
   write-concern and network errors are raised, never treated as duplicates.
-- **Entry size.** An entry over MongoDB's 16 MiB document limit can never be
+- **Entry size.** An entry of 16 MiB or more, MongoDB's document limit, can never be
   stored, so retrying cannot help. `append()` throws `EntryTooLargeError`
   (a `MongoInvalidArgumentError`) naming the session, the entry's `uuid` and
-  its size, and the SDK reports `mirror_error` or `session_writes_lost`. Nothing
+  its size, and the SDK reports `mirror_error`. Nothing
   from that batch is stored, and the entry is never truncated.
 - **Summaries.** A per-session summary is maintained on each append, so that
   listing sessions does not reload every transcript. Concurrent writers, in any process,
@@ -119,7 +123,14 @@ sessions.
   append expensive; `deleteInactive` keeps the data set bounded.
 - **Local transcripts.** The SDK still writes local transcript files.
   `persistSession: false` and file checkpointing are not compatible with a
-  session store.
+  session store. Mirroring follows successful local writes. If the local
+  disk is full (`ENOSPC`) or its quota is exhausted (`EDQUOT`), the CLI can emit
+  `session_writes_lost` at exit, after the last result. Drain the stream to
+  receive it. When `lost` includes `"transcript"`, the sessions listed in
+  `transcript_session_ids` may also be incomplete in MongoDB; entries already
+  stored there remain intact. If `lost` contains only `"global_config"`,
+  changes to `~/.claude.json` were not saved, but no transcript loss was
+  reported. This is separate from MongoDB append failures (`mirror_error`).
 
 ## Security
 
