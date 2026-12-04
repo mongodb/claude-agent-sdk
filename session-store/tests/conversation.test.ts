@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { query, type SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { runTurn } from "../examples/conversation.js";
 
@@ -14,6 +14,7 @@ function messages(...items: unknown[]): void {
 
 describe("local SDK conversation", () => {
   beforeEach(() => vi.resetAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it("returns the session ID and resumes it on the next turn", async () => {
     messages({
@@ -91,5 +92,64 @@ describe("local SDK conversation", () => {
       resume: "session-one",
       sessionStore: store,
     });
+  });
+
+  it.each([
+    { error_code: "ENOSPC", lost: ["transcript"] },
+    { error_code: "EDQUOT", lost: ["transcript", "global_config"] },
+  ])("rejects late transcript loss: $error_code, $lost", async (event) => {
+    messages(
+      {
+        type: "result",
+        subtype: "success",
+        is_error: false,
+        result: "Model succeeded",
+        session_id: "session-one",
+      },
+      {
+        type: "system",
+        subtype: "session_writes_lost",
+        ...event,
+        transcript_session_ids: ["earlier-session", "session-one"],
+      },
+    );
+    const outcome = runTurn("Hello");
+    await expect(outcome).rejects.toThrow(
+      `session_writes_lost (${event.error_code}): Local transcript writes were lost for sessions ["earlier-session","session-one"]`,
+    );
+    await expect(outcome).rejects.toThrow(
+      "MongoDB may also have an incomplete transcript",
+    );
+  });
+
+  it("warns about config-only loss without failing a successful turn", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    messages(
+      {
+        type: "result",
+        subtype: "success",
+        is_error: false,
+        result: "Model succeeded",
+        session_id: "session-one",
+      },
+      {
+        type: "system",
+        subtype: "session_writes_lost",
+        error_code: "EDQUOT",
+        lost: ["global_config"],
+      },
+    );
+    await expect(runTurn("Hello")).resolves.toEqual({
+      text: "Model succeeded",
+      sessionId: "session-one",
+    });
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "session_writes_lost (EDQUOT): Local configuration changes were not saved (global_config)",
+      ),
+    );
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("no transcript loss was reported"),
+    );
   });
 });

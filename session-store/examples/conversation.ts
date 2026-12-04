@@ -37,7 +37,17 @@ export async function runTurn(
       message.type === "system" &&
       message.subtype === "session_writes_lost"
     ) {
-      failures.push("The SDK reported lost session writes.");
+      if (message.lost.includes("transcript")) {
+        failures.push(
+          `session_writes_lost (${message.error_code}): Local transcript writes were lost for sessions ${JSON.stringify(message.transcript_session_ids)}. ` +
+            "The local disk is full or its quota is exhausted; MongoDB may also have an incomplete transcript because mirroring follows successful local writes.",
+        );
+      } else {
+        console.warn(
+          `session_writes_lost (${message.error_code}): Local configuration changes were not saved (${message.lost.join(", ")}). ` +
+            "The local disk is full or its quota is exhausted; no transcript loss was reported.",
+        );
+      }
     }
   }
 
