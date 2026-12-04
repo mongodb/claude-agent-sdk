@@ -68,7 +68,7 @@ function throwIfOversized(docs: Entry[], cause: unknown): void {
     const bytes = BSON.calculateObjectSize(doc);
     if (bytes > size) [size, largest] = [bytes, doc];
   }
-  if (size <= MAX_DOCUMENT_BYTES) return;
+  if (size < MAX_DOCUMENT_BYTES) return;
   throw new EntryTooLargeError(
     `Entry (uuid=${JSON.stringify(largest.uuid)}, position ${largest.position}, ` +
       `${size} bytes encoded) for session_id ${JSON.stringify(largest.session_id)} ` +
