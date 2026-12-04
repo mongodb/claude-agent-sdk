@@ -3,6 +3,10 @@
   "version": "0.0.0",
   "description": "MongoDB integrations for the Claude Agent SDK",
   "license": "Apache-2.0",
+  "author": {
+    "name": "pratyansh-agrawal",
+    "url": "https://github.com/pratyansh-agrawal"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mongodb/claude-agent-sdk.git"
