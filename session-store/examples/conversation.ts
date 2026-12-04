@@ -33,6 +33,13 @@ export async function runTurn(
     if (message.type === "system" && message.subtype === "mirror_error") {
       failures.push(`MongoDB mirror failed: ${message.error}`);
     }
+    if (
+      message.type === "system" &&
+      message.subtype === "session_writes_lost"
+    ) {
+      // Claude Code's local disk is full; the store itself is not at fault.
+      failures.push("Claude Code could not write local files: disk full.");
+    }
   }
 
   if (!result) {

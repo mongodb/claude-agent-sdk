@@ -29,8 +29,9 @@ for await (const message of query({
   options: { sessionStore: store },
 })) {
   // Keep the result's session_id to resume later. Treat mirror_error
-  // messages as failures, and read the stream to the end: the last one can
-  // arrive after the result message.
+  // messages as store failures, and read the stream to the end: the last one
+  // can arrive after the result message. session_writes_lost means Claude
+  // Code's local disk is full; it is not a store message.
 }
 ```
 
@@ -68,7 +69,9 @@ Recommended settings, as in the example:
 
 Writes need the primary, so appends fail during an election. The SDK retries
 a failed `append()`, then drops the batch and the run continues: watch for
-`mirror_error` messages. `load()` fails once the
+`mirror_error` messages. A `session_writes_lost` message is different: it
+reports that Claude Code could not write its own files because the local disk
+is full. `load()` fails once the
 SDK's load timeout passes. `delete` and `deleteInactive` use `deleteMany`,
 which is not retryable, so a failover can stop them partway; run them again
 to finish.
