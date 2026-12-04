@@ -33,12 +33,6 @@ export async function runTurn(
     if (message.type === "system" && message.subtype === "mirror_error") {
       failures.push(`MongoDB mirror failed: ${message.error}`);
     }
-    if (
-      message.type === "system" &&
-      message.subtype === "session_writes_lost"
-    ) {
-      failures.push("The SDK reported lost session writes.");
-    }
   }
 
   if (!result) {

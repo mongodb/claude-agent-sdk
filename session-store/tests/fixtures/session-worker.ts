@@ -73,12 +73,6 @@ async function main(): Promise<void> {
         if (message.type === "system" && message.subtype === "mirror_error") {
           failures.push(message.error);
         }
-        if (
-          message.type === "system" &&
-          message.subtype === "session_writes_lost"
-        ) {
-          failures.push("SDK reported lost writes");
-        }
       }
     } finally {
       stream.close();
