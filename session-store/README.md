@@ -28,10 +28,9 @@ for await (const message of query({
   prompt: "Hello",
   options: { sessionStore: store },
 })) {
-  // Keep the result's session_id to resume later. Treat mirror_error
-  // messages as store failures, and read the stream to the end: the last one
-  // can arrive after the result message. session_writes_lost means Claude
-  // Code's local disk is full; it is not a store message.
+  // Keep the result's session_id to resume later. Drain the stream, even after result.
+  // Treat mirror_error and session_writes_lost with lost.includes("transcript")
+  // as persistence failures; warn for configuration-only loss.
 }
 ```
 
@@ -69,9 +68,7 @@ Recommended settings, as in the example:
 
 Writes need the primary, so appends fail during an election. The SDK retries
 a failed `append()`, then drops the batch and the run continues: watch for
-`mirror_error` messages. A `session_writes_lost` message is different: it
-reports that Claude Code could not write its own files because the local disk
-is full. `load()` fails once the
+`mirror_error` messages. `load()` fails once the
 SDK's load timeout passes. `delete` and `deleteInactive` use `deleteMany`,
 which is not retryable, so a failover can stop them partway; run them again
 to finish.
@@ -126,7 +123,14 @@ sessions.
   append expensive; `deleteInactive` keeps the data set bounded.
 - **Local transcripts.** The SDK still writes local transcript files.
   `persistSession: false` and file checkpointing are not compatible with a
-  session store.
+  session store. Mirroring follows successful local writes. If the local
+  disk is full (`ENOSPC`) or its quota is exhausted (`EDQUOT`), the CLI can emit
+  `session_writes_lost` at exit, after the last result. Drain the stream to
+  receive it. When `lost` includes `"transcript"`, the sessions listed in
+  `transcript_session_ids` may also be incomplete in MongoDB; entries already
+  stored there remain intact. If `lost` contains only `"global_config"`,
+  changes to `~/.claude.json` were not saved, but no transcript loss was
+  reported. This is separate from MongoDB append failures (`mirror_error`).
 
 ## Security
 
