@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: claude-agent-sdk
+  description: MongoDB session store for the Claude Agent SDK (npm @mongodb/claude-agent-sdk)
+  annotations:
+    backstage.io/source-location: url:https://github.com/mongodb/claude-agent-sdk
+spec:
+  type: library
+  lifecycle: production
+  owner: group:default/pratyansh-agrawal
